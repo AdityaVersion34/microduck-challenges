@@ -124,7 +124,7 @@ from mjlab_microduck.robot.microduck_constants import MICRODUCK_WALK_ROBOT_CFG
 from mjlab_microduck.tasks import mdp as microduck_mdp
 from mjlab_microduck.tasks.symmetry import PpoWithSymmetryCfg, SYMMETRY_CFG
 
-from .rewards import forward_speed
+from .rewards import forward_speed, lane_drift_cost
 
 
 def heading_error(env: ManagerBasedRlEnv) -> torch.Tensor:
@@ -312,6 +312,12 @@ def make_env_cfg(
         func=microduck_mdp.heading_hold_reward,
         weight=1.0,
         params={"std": 0.4, "asset_cfg": SceneEntityCfg("robot")},
+    )
+    # Run after heading_hold: the virtual lane follows each episode's spawn pose.
+    cfg.rewards["lane_drift"] = RewardTermCfg(
+        func=lane_drift_cost,
+        weight=-1.0,
+        params={"scale_m": 0.08, "half_width_m": 0.40},
     )
 
     # Action smoothness: held weak, with no ramp. Most of this penalty is the

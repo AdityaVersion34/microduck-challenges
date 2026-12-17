@@ -1,5 +1,7 @@
 """The sprint's own reward terms."""
 
+import math
+
 import torch
 
 
@@ -19,3 +21,18 @@ def forward_speed(env, max_speed: float) -> torch.Tensor:
     vel = data.root_link_lin_vel_w
     forward = vel[:, 0] * torch.cos(heading) + vel[:, 1] * torch.sin(heading)
     return torch.clamp(forward / max_speed, 0.0, 1.0)
+
+
+def lane_drift_cost(env, scale_m: float, half_width_m: float) -> torch.Tensor:
+    """Symmetric cost from 0 on the spawn line to 1 at the virtual wall."""
+    xy = env.scene["robot"].data.root_link_pos_w[:, :2]
+    # Match heading_hold's reset boundary; it has already captured the yaw.
+    env._lane_origin_xy = torch.where(
+        (env.episode_length_buf <= 1).unsqueeze(-1), xy, getattr(env, "_lane_origin_xy", xy)
+    )
+    delta = xy - env._lane_origin_xy
+    heading = env._heading_ref
+    lateral = delta[:, 1] * heading.cos() - delta[:, 0] * heading.sin()
+    # Training has no physical side walls. Cap the cost for out-of-lane rollouts.
+    distance = lateral.abs().clamp(max=half_width_m)
+    return torch.expm1(distance / scale_m) / math.expm1(half_width_m / scale_m)
