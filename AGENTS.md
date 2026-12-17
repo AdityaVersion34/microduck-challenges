@@ -27,4 +27,4 @@ Shared facts:
 - Tests: `uv run --group workshop pytest` (CPU, under a minute). Run them before every training.
 - Sprint policies can be evaluated over 100 held-out seeds, with telemetry and two-policy comparison
   plots: [src/microduck_challenges/evaluation/README.md](src/microduck_challenges/evaluation/README.md).
-  Use it to explain or compare policies; the Arena score still decides which checkpoint to enter.
+  `dashboard.cmd` opens it in the browser. Use it to explain or compare policies; the Arena score still decides which checkpoint to enter.

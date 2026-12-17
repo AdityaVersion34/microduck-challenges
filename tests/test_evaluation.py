@@ -1,6 +1,8 @@
 """The sprint evaluation: recording changes nothing, and the numbers mean what they say."""
 
 import dataclasses
+import json
+import shutil
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -14,6 +16,7 @@ from arena.policy import load_policy
 
 import microduck_challenges
 from microduck_challenges.evaluation import __main__ as cli
+from microduck_challenges.evaluation import evaluate as ev
 from microduck_challenges.evaluation.metrics import METRICS, episode_metrics, paired_difference, pitch, wilson
 from microduck_challenges.evaluation.record import run_recorded
 from microduck_challenges.evaluation.store import load
@@ -98,7 +101,7 @@ def test_wilson_is_not_certain_at_100_percent():
 
 def test_default_name_drops_the_date_and_the_workshop_folder():
     path = Path("logs/rsl_rl/sprint_2m/2026-12-11_20-29-57_speed3-warm/workshop/model_1900.onnx")
-    assert cli.default_name(path) == "speed3-warm_model_1900"
+    assert ev.default_name(path) == "speed3-warm_model_1900"
 
 
 def test_run_then_compare(tmp_path, monkeypatch, capsys):
@@ -107,7 +110,7 @@ def test_run_then_compare(tmp_path, monkeypatch, capsys):
     base = ["run", str(WALKER), "--vx", str(VX), "--seeds", "3"]
     assert cli.main([*out, *base, "--name", "walker"]) == 0
     with monkeypatch.context() as m:
-        m.setattr(cli, "load_policy", lambda path: Flailing())
+        m.setattr(ev, "load_policy", lambda path: Flailing())
         assert cli.main([*out, *base, "--name", "flailing"]) == 0
 
     saved = load(tmp_path / "walker")
@@ -123,4 +126,54 @@ def test_run_then_compare(tmp_path, monkeypatch, capsys):
     # Different seeds are not the same conditions.
     other = dataclasses.replace(saved, meta={**saved.meta, "seeds": [1, 2, 3]})
     with pytest.raises(ValueError, match="seeds"):
-        cli.check_comparable(saved, other)
+        ev.check_comparable(saved, other)
+
+
+def _checkpoint(runs: Path, run: str, n: int, score: dict | None = None) -> Path:
+    """The walker, filed as the workshop files a checkpoint."""
+    path = runs / run / "workshop" / f"model_{n}.onnx"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(WALKER, path)
+    if score:
+        path.with_suffix(".json").write_text(json.dumps(score))
+    return path
+
+
+SCORED = {"runner_version": ev.RUNNER_VERSION, "score": 10.4, "seeds_finished": 5, "command_vx": VX}
+
+
+def test_checkpoints_are_newest_first_and_never_share_a_name(tmp_path):
+    for run, n in (("2026-01-01_00-00-00_fast", 50), ("2026-01-02_00-00-00_slow", 900),
+                   ("2026-01-02_00-00-00_slow", 1000), ("2026-01-03_00-00-00_fast", 50)):
+        _checkpoint(tmp_path, run, n)
+    assert list(ev.checkpoints(tmp_path)) == [
+        "2026-01-03_00-00-00_fast_model_50", "slow_model_1000", "slow_model_900", "2026-01-01_00-00-00_fast_model_50"]
+
+
+def test_a_workshop_score_of_another_arena_version_is_not_reused(tmp_path):
+    assert ev.workshop_score(_checkpoint(tmp_path, "r", 1, SCORED))["command_vx"] == VX
+    assert ev.workshop_score(_checkpoint(tmp_path, "r", 2, {**SCORED, "runner_version": -1})) is None
+    assert ev.workshop_score(_checkpoint(tmp_path, "r", 3)) is None
+
+
+def test_dashboard_evaluates_what_is_missing_then_compares(tmp_path, monkeypatch):
+    testing = pytest.importorskip("streamlit.testing.v1")
+    monkeypatch.setattr(ev, "RUNS", tmp_path / "runs")
+    monkeypatch.setattr(ev, "OUT", tmp_path / "out")
+    monkeypatch.setattr(ev.evaluate_and_save, "__defaults__", (None, 2, lambda text, share: None))  # 2 seeds
+    app = testing.AppTest.from_file(str(Path(ev.__file__).with_name("app.py")), default_timeout=120)
+    assert "needs two" in app.run().info[0].value
+
+    old = _checkpoint(tmp_path / "runs", "2026-01-01_00-00-00_old", 1, SCORED)
+    _checkpoint(tmp_path / "runs", "2026-01-02_00-00-00_new", 2, SCORED)
+    app.run()
+    assert not app.exception
+    assert (app.selectbox(key="a").value, app.selectbox(key="b").value) == ("new_model_2", "old_model_1")
+    app.button(key="evaluate").click().run()
+    assert not app.exception
+    assert [m.value for m in app.metric if m.label == "Finished"] == ["2/2", "2/2"]
+    assert any("No clear difference" in m.value for m in app.markdown)  # the same policy twice
+    assert len(app.dataframe[0].value) == len(METRICS)
+
+    old.write_bytes(old.read_bytes() + b"\0")  # retrained under the same name: the old result is not its own
+    assert not ev.is_evaluated("old_model_1", old, tmp_path / "out")

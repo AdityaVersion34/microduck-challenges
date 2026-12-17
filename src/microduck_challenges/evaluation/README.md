@@ -3,6 +3,20 @@
 Runs any sprint policy (61 observations in, 14 actions out, ONNX) through the Arena's own simulator
 over 100 seeds, records every control step, and compares two policies on the same seeds.
 
+## The dashboard
+
+Double-click `dashboard.cmd` at the repo's root. It opens http://localhost:8501 in your browser: pick two
+checkpoints, press **Evaluate and compare** if one is new (about a minute each, once), and the plots and
+numbers appear. It lists every sprint checkpoint the workshop has exported
+(`logs/rsl_rl/sprint_2m/*/workshop/model_*.onnx`). Close its window to stop it.
+
+Streamlit is not in `pyproject.toml`, because the Arena's recipe must stay as it is. `dashboard.cmd`
+installs it when it is missing, for example after a `uv sync` removed it.
+
+## The command line
+
+For any other ONNX file, a fixed command or another number of seeds:
+
 ```bash
 uv run --no-sync python -m microduck_challenges.evaluation run logs/rsl_rl/sprint_2m/<run>/workshop/model_1900.onnx
 uv run --no-sync python -m microduck_challenges.evaluation compare <name A> <name B>
@@ -14,7 +28,8 @@ quick look, `--name` picks the name. Evaluating again under the same name overwr
 ## How a policy is tested
 
 1. The Arena's own evaluation (its speed sweep, seeds 1-5) picks the policy's best command and gives
-   the Arena score. `--vx` skips this.
+   the Arena score. If the workshop already ran it on this Arena version, its result is reused.
+   `--vx` skips this.
 2. The policy runs at that command on seeds 101-200. These are held out: the command was not chosen
    on them, so they do not flatter it.
 3. Each seed sets the starting joint angles (±0.01 rad), the heading (±2°) and the servo delays.
@@ -63,4 +78,5 @@ for episode, run in result.runs():
 `record.py` temporarily swaps the Arena's simulation class for a subclass that also saves the state,
 so physics, control loop and referee are the Arena's. It relies on a private class (`runner._Sim`):
 if an Arena upgrade moves it, `tests/test_evaluation.py` fails. `metrics.py` holds the metrics and
-statistics, `store.py` the files, `plots.py` the figures, `__main__.py` the commands.
+statistics, `store.py` the files, `plots.py` the figures. `evaluate.py` ties them together; `app.py`
+(the dashboard) and `__main__.py` (the commands) sit on it.

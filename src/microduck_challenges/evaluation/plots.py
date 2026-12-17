@@ -136,14 +136,14 @@ def joints(results, labels, path: Path) -> Path:
     return _finish(fig, path, "Joint effort", handles, labels)
 
 
-def draw_all(a, b, folder: Path) -> list[Path]:
+def draw_all(a, b, folder: Path, plot_format: str) -> list[Path]:
     results = (a, b)
     labels = [f"{side}: {r.name} at {r.meta['command_vx']:.2f} m/s command ({r.summary['finished']}/"
               f"{r.summary['episodes']} finished)" for side, r in zip("AB", results)]
     with plt.rc_context(STYLE):
         return [
-            sprint_times(results, labels, folder / "sprint_times.png"),
-            profiles(results, labels, folder / "profiles.png", a.meta["length_m"], a.meta["width_m"] / 2),
-            stability(results, labels, folder / "stability.png"),
-            joints(results, labels, folder / "joints.png"),
+            sprint_times(results, labels, folder / f"sprint_times.{plot_format}"),
+            profiles(results, labels, folder / f"profiles.{plot_format}", a.meta["length_m"], a.meta["width_m"] / 2),
+            stability(results, labels, folder / f"stability.{plot_format}"),
+            joints(results, labels, folder / f"joints.{plot_format}"),
         ]

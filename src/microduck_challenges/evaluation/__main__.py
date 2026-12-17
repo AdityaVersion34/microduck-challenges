@@ -5,70 +5,20 @@
 """
 
 import argparse
-import json
-import re
 import sys
-from importlib.metadata import version
 from pathlib import Path
 
-import numpy as np
-from arena.constants import RUNNER_VERSION
-from arena.course import compile_course
-from arena.evaluate import evaluate as arena_evaluate
-from arena.manifest import load_event
-from arena.policy import PolicyError, load_policy
+from arena.policy import PolicyError
 
-from .metrics import METRICS, episode_metrics, paired_difference, summarise
-from .record import run_recorded
-from .store import Result, load, save
-
-EVENT = "sprint-2m"
-OUT = Path("logs/evaluation")  # git-ignored, like every log
-# The Arena picks the command on seeds 1-5. Testing on other seeds keeps that choice from
-# flattering the result.
-FIRST_SEED = 101
-# What two evaluations must share to be compared. The command is not here: the Arena lets each
-# policy race at its own best one.
-CONDITIONS = ("event", "seeds", "runner_version", "versions")
+from .evaluate import OUT, SEEDS, compare, default_name, evaluate_and_save
+from .metrics import METRICS
+from .store import Result
 
 
-def default_name(path: Path) -> str:
-    """.../2026-12-11_20-29-57_speed3-warm/workshop/model_1900.onnx -> speed3-warm_model_1900"""
-    folder = path.resolve().parent
-    if folder.name == "workshop":
-        folder = folder.parent
-    return re.sub(r"^\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d_", "", folder.name) + "_" + path.stem
-
-
-def evaluate(path: Path, name: str, vx: float | None, seeds: range) -> Result:
-    manifest = load_event(EVENT)
-    policy = load_policy(path)
-    arena = None
-    if vx is None:
-        print("finding the policy's best command with the Arena's own sweep...", flush=True)
-        scored = arena_evaluate(manifest, policy)
-        vx = scored.command_vx
-        arena = {"score": scored.score, "seeds_finished": scored.seeds_finished}
-        print(f"Arena score {scored.score:.3f} s, {scored.seeds_finished}/{len(manifest.seeds)} at {vx:.2f} m/s")
-
-    model = compile_course(manifest)
-    episodes, parts = [], []
-    for k, seed in enumerate(seeds, 1):
-        outcome, telemetry = run_recorded(manifest, policy, seed, model, manifest.command_at(vx))
-        episodes.append(episode_metrics(outcome, telemetry, manifest.course.length_m, manifest.time_limit_s))
-        telemetry["seed"] = np.full(len(telemetry["t"]), seed)
-        parts.append(telemetry)
-        if k % 25 == 0:
-            print(f"{k}/{len(seeds)} runs", flush=True)
-
-    meta = {
-        "name": name, "policy": str(path), "sha256": policy.sha256, "command_vx": vx, "arena": arena,
-        "event": EVENT, "seeds": list(seeds), "runner_version": RUNNER_VERSION,
-        "versions": {p: version(p) for p in ("microduck-arena", "mujoco", "onnxruntime", "numpy")},
-        "length_m": manifest.course.length_m, "width_m": manifest.course.width_m,
-    }
-    telemetry = {key: np.concatenate([p[key] for p in parts]) for key in parts[0]}
-    return Result(meta, summarise(episodes), episodes, telemetry)
+def print_progress(text: str, share: float) -> None:
+    """The sweep, then every quarter of the runs."""
+    if not text.startswith("Run") or round(100 * share) % 25 == 0:
+        print(f"{text}...", flush=True)
 
 
 def success_line(result: Result) -> str:
@@ -85,17 +35,6 @@ def run_report(result: Result) -> str:
         if m := result.summary["metrics"].get(key):
             lines.append(f"{f'{label} ({unit})':42}" + "".join(f"{m[c]:9.3f}" for c in ("mean", "sd", "p5", "p95")))
     return "\n".join(lines)
-
-
-def check_comparable(a: Result, b: Result) -> None:
-    differ = [key for key in CONDITIONS if a.meta[key] != b.meta[key]]
-    if differ:
-        raise ValueError(f"{a.name} and {b.name} were not run under the same conditions "
-                         f"({', '.join(differ)} differ): evaluate both again")
-
-
-def differences(a: Result, b: Result) -> dict:
-    return {key: d for key in METRICS if (d := paired_difference(a.column(key), b.column(key)))}
 
 
 def compare_report(a: Result, b: Result, diffs: dict) -> str:
@@ -124,10 +63,10 @@ def main(argv=None) -> int:
     run.add_argument("policy", type=Path)
     run.add_argument("--name", help="folder to save under (default: from the run and checkpoint)")
     run.add_argument("--vx", type=float, help="command this speed instead of the Arena sweep's best")
-    run.add_argument("--seeds", type=int, default=100, help="how many, from 101 up (default: %(default)s)")
-    compare = commands.add_parser("compare", help="compare two saved evaluations")
-    compare.add_argument("a")
-    compare.add_argument("b")
+    run.add_argument("--seeds", type=int, default=SEEDS, help="how many, from 101 up (default: %(default)s)")
+    pair = commands.add_parser("compare", help="compare two saved evaluations")
+    pair.add_argument("a")
+    pair.add_argument("b")
     args = parser.parse_args(argv)
 
     try:
@@ -135,23 +74,13 @@ def main(argv=None) -> int:
             if args.seeds < 1:
                 parser.error("--seeds must be at least 1")
             name = args.name or default_name(args.policy)
-            result = evaluate(args.policy, name, args.vx, range(FIRST_SEED, FIRST_SEED + args.seeds))
-            save(result, args.out / name)
+            result = evaluate_and_save(args.policy, name, args.out, args.vx, args.seeds, print_progress)
             print(run_report(result))
             print(f"saved to {args.out / name}")
         else:
-            a, b = load(args.out / args.a), load(args.out / args.b)
-            check_comparable(a, b)
-            from .plots import draw_all
-
-            folder = args.out / "compare" / f"{a.name}_vs_{b.name}"
-            folder.mkdir(parents=True, exist_ok=True)
-            diffs = differences(a, b)
+            a, b, diffs, folder = compare(args.a, args.b, args.out)
             report = compare_report(a, b, diffs)
             (folder / "report.txt").write_text(report + "\n", encoding="utf-8")
-            (folder / "comparison.json").write_text(
-                json.dumps({"a": a.meta, "b": b.meta, "b_minus_a": diffs}, indent=1), encoding="utf-8")
-            draw_all(a, b, folder)
             print(report)
             print(f"plots saved to {folder}")
     except (PolicyError, ValueError, FileNotFoundError) as exc:
