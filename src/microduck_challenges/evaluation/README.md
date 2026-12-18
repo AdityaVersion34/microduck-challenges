@@ -10,6 +10,15 @@ checkpoints, press **Evaluate and compare** if one is new (about a minute each, 
 numbers appear. It lists every sprint checkpoint the workshop has exported
 (`logs/rsl_rl/sprint_2m/*/workshop/model_*.onnx`). Close its window to stop it.
 
+**Reward and training settings**, above the results, shows what each picked checkpoint was trained
+with: every reward term with its weight, settings and what its function does (`recipe.ABOUT` for
+functions whose docstring, in mjlab or mjlab-microduck, is wrong or vague; the docstring otherwise),
+then PPO, networks, commands, terminations, curriculum and domain randomization, with **Changed**
+marking what differs between the two runs. It reads the run's `params/env.yaml` and
+`params/agent.yaml`, which training writes when it
+starts, so it is that run's recipe even after `env.py` has moved on, and new reward terms appear on
+their own. A run folder without `params/` (a bare copied checkpoint) has no recipe to show.
+
 Streamlit is not in `pyproject.toml`, because the Arena's recipe must stay as it is. `dashboard.cmd`
 installs it when it is missing, for example after a `uv sync` removed it.
 
@@ -78,5 +87,6 @@ for episode, run in result.runs():
 `record.py` temporarily swaps the Arena's simulation class for a subclass that also saves the state,
 so physics, control loop and referee are the Arena's. It relies on a private class (`runner._Sim`):
 if an Arena upgrade moves it, `tests/test_evaluation.py` fails. `metrics.py` holds the metrics and
-statistics, `store.py` the files, `plots.py` the figures. `evaluate.py` ties them together; `app.py`
+statistics, `store.py` the files, `plots.py` the figures, `recipe.py` reads a run's training
+configuration. `evaluate.py` ties them together; `app.py`
 (the dashboard) and `__main__.py` (the commands) sit on it.

@@ -6,7 +6,8 @@ import torch
 
 
 def forward_speed(env, max_speed: float) -> torch.Tensor:
-    """Speed along the spawn heading, linear from 0 at rest to 1 at max_speed (m/s).
+    """Reward, 0 to 1: speed along the spawn heading, linear from 0 at rest to 1 at
+    max_speed (m/s); the commanded speed is ignored.
 
     Ignores the commanded speed on purpose: the Arena scores the time alone, and
     tracking its command (1.20 m/s at most) prices going faster. World-frame
@@ -24,7 +25,8 @@ def forward_speed(env, max_speed: float) -> torch.Tensor:
 
 
 def lane_drift_cost(env, scale_m: float, half_width_m: float) -> torch.Tensor:
-    """Symmetric cost from 0 on the spawn line to 1 at the virtual wall."""
+    """Penalty, 0 to 1: grows exponentially (scale_m) with the sideways distance
+    from the spawn line, reaching 1 at half_width_m and capped there."""
     xy = env.scene["robot"].data.root_link_pos_w[:, :2]
     # Match heading_hold's reset boundary; it has already captured the yaw.
     env._lane_origin_xy = torch.where(

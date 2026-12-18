@@ -17,6 +17,7 @@ from arena.manifest import load_event
 from arena.policy import load_policy
 
 from .metrics import METRICS, episode_metrics, paired_difference, summarise
+from .recipe import run_dir
 from .record import run_recorded
 from .store import Result, load, save
 
@@ -36,8 +37,7 @@ _ONE_AT_A_TIME = threading.Lock()
 
 
 def _run_folder(path: Path) -> str:
-    folder = path.resolve().parent
-    return (folder.parent if folder.name == "workshop" else folder).name
+    return run_dir(path).name
 
 
 def default_name(path: Path) -> str:
