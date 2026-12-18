@@ -104,6 +104,40 @@ challenge's event on the Arena, and prints its time and the page of its result.
 `publish` creates a new Hub repo private by default, and the Arena reads public
 repos only: hence `--no-private`.
 
+## Train on Kaggle
+
+`microduck-sprint-v1.ipynb` is a known-good Kaggle notebook: it warm-starts the sprint from a
+checkpoint in an attached Kaggle dataset, then trains with a heartbeat so the session stays alive.
+Don't edit it by hand between runs. Make the next run's notebook from the last one that worked:
+
+```bash
+# show the run names a notebook uses
+python scripts/new_kaggle_run.py microduck-sprint-v1.ipynb
+
+# write the next notebook, changing only the names you pass
+python scripts/new_kaggle_run.py microduck-sprint-v1.ipynb microduck-sprint-v2.ipynb \
+    --checkpoint speed3_1750.pt --start-run from-speed3-1750 --run-name speed4
+```
+
+| Option | Changes |
+|---|---|
+| `--checkpoint` | Name of the `.pt` file the notebook looks for under `/kaggle/input` |
+| `--start-run` | Folder the starting checkpoint is written to, and the run training resumes from (`--agent.load-run`) |
+| `--run-name` | `--agent.run-name`, the name of the output log folder |
+| `--iterations`, `--seed` | `--agent.max-iterations`, `--agent.seed` |
+
+Options you leave out keep their value. The script changes nothing else, writes a new file, and
+refuses to write if undoing its changes would not give back the source notebook byte for byte. It
+prints a diff of what it changed.
+
+Each run:
+
+1. Upload the checkpoint as a Kaggle dataset, with the file renamed to the name you pass as
+   `--checkpoint`. The notebook finds it by file name, so that name must be unique across every
+   dataset attached to the notebook.
+2. Make the new notebook with the script, import it on Kaggle and attach the dataset.
+3. The notebook clones your GitHub fork, so push any reward or config changes before running it.
+
 ## Tests
 
 ```bash
