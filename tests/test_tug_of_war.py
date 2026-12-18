@@ -19,6 +19,8 @@ from arena.constants import ACTION_SCALE, DEFAULT_POSE, JOINT_NAMES
 from arena.manifest import load_event
 from microduck_challenges.tug_of_war import env as tug, opponent, rewards
 
+pytestmark = pytest.mark.challenge("tug_of_war")
+
 EVENT = load_event("tug-of-war")
 CONTACT = ("geom_type", "geom_size", "geom_contype", "geom_conaffinity", "geom_condim", "geom_priority",
            "geom_friction", "geom_solref", "geom_solimp", "geom_solmix", "geom_margin", "geom_gap")

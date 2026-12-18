@@ -107,7 +107,8 @@ repos only: hence `--no-private`.
 ## Tests
 
 ```bash
-uv run --group workshop pytest
+uv run --group workshop pytest --challenge <folder>   # e.g. sprint_2m
 ```
 
-(the tests import the Arena, which lives in the `workshop` group).
+(the tests import the Arena, which lives in the `workshop` group). `--challenge` runs the
+shared tests and that folder's own; drop it to run every challenge's tests.

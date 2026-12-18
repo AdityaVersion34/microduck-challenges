@@ -21,6 +21,8 @@ from microduck_challenges.evaluation.metrics import METRICS, episode_metrics, pa
 from microduck_challenges.evaluation.record import run_recorded
 from microduck_challenges.evaluation.store import load
 
+pytestmark = pytest.mark.challenge("sprint_2m")
+
 WALKER = Path(microduck_challenges.__file__).parent / "sock_heist_6m" / "walker.onnx"
 VX = 0.4
 

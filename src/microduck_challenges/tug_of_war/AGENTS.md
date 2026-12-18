@@ -191,7 +191,7 @@ Agree with the user before the first run:
 
 1. **State the hypothesis** in one sentence: what you change, why, and what you expect to see.
 2. **Change one thing**, a knob first. Combine changes only on purpose, and say so.
-3. **Test**: `uv run --group workshop pytest`.
+3. **Test**: `uv run --group workshop pytest --challenge tug_of_war`.
 4. **Smoke test** (under a minute, also on a machine without a GPU):
 
    ```bash

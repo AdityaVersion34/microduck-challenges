@@ -15,6 +15,8 @@ from arena.manifest import load_event
 from arena.timeline import Timeline, load_troupe
 from mjlab_microduck.tasks import mdp as microduck_mdp
 
+pytestmark = pytest.mark.challenge("got_a_talent")
+
 
 @pytest.fixture(scope="module")
 def cfg():

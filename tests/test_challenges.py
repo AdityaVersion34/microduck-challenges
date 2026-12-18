@@ -125,6 +125,7 @@ def test_the_critic_sees_the_heading_error_heading_hold_prices(folder):
     assert torch.allclose(reward[:2], torch.exp(-error[:2] ** 2 / 0.4**2), atol=1e-5)
 
 
+@pytest.mark.challenge("sprint_2m")
 def test_sprint_lane_drift_prices_both_edges_of_each_spawn_aligned_lane():
     cfg = importlib.import_module("microduck_challenges.sprint_2m.env").make_env_cfg()
     heading, lane = (cfg.rewards[name] for name in ("heading_hold", "lane_drift"))
@@ -153,6 +154,7 @@ def test_sprint_lane_drift_prices_both_edges_of_each_spawn_aligned_lane():
     torch.testing.assert_close(reward(), expected, atol=0.001, rtol=0)
 
 
+@pytest.mark.challenge("roller_sprint_2m")
 def test_the_roller_trains_with_the_arenas_free_wheels():
     # The Arena's roller model's wheel bearings are frictionless (frictionloss=0.0
     # in robot_allcollisions_rollers.xml's passive_joint default); a policy trained
@@ -194,6 +196,7 @@ def test_the_robot_matches_the_events_rig(folder):
     assert any(robot is cfg for cfg in expected[load_event(_contract(folder).event).rig])
 
 
+@pytest.mark.challenge("got_a_talent", "tug_of_war")
 def test_the_standup_robot_is_the_walk_robot_with_other_collisions():
     """One robot in every challenge (MJCF, masses, actuators); only the collision set may differ."""
     walk, standup = MICRODUCK_WALK_ROBOT_CFG, MICRODUCK_STANDUP_ROBOT_CFG
@@ -256,6 +259,7 @@ def _set_value(text: str, knob: str, value: float) -> str:
     raise AssertionError(f"{head} has no value")
 
 
+@pytest.mark.challenge("hill_climb_1m5")
 def test_the_hill_trains_on_slopes_up_to_the_knob(tmp_path, monkeypatch):
     toml = ROOT / "hill_climb_1m5" / "challenge.toml"
     # Read the SHIPPED value before challenge.params gets monkeypatched below.

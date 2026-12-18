@@ -18,6 +18,8 @@ from arena.runner import RunOutcome
 from microduck_challenges.sock_heist_6m import check, env, lights, rewards, walker
 from microduck_challenges.tug_of_war.opponent import load_actor
 
+pytestmark = pytest.mark.challenge("sock_heist_6m")
+
 EVENT = load_event("sock-heist-6m")
 SETTLE = lights.steps(lights.SETTLE_S)
 FOLDER = Path(lights.__file__).parent

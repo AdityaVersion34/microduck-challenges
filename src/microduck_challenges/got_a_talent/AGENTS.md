@@ -161,7 +161,7 @@ their account, which needs a payment method; the 3000-iteration recipe took 2 h 
 1. **State the hypothesis** in one sentence: what the policy cannot do yet, what you change, what
    you expect to see.
 2. **Change one thing**, a knob first. Combine changes only on purpose, and say so.
-3. **Test**: `uv run --group workshop pytest`.
+3. **Test**: `uv run --group workshop pytest --challenge got_a_talent`.
 4. **Smoke test** (one to two minutes, also on a machine without a GPU):
 
    ```bash
