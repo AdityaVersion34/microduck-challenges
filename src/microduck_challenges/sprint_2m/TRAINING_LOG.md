@@ -2,7 +2,22 @@
 
 What changed in each run since the one before, newest first.
 
-## Run 2: exponential lane penalty (prepared, not run yet)
+## Run 3: faster cadence, no standing envs (prepared, not run yet)
+
+Goal: break the ~0.9 m/s speed plateau of run 2. Swing time sat at 0.24–0.26 s in
+every policy so far: the air_time window (0.125–0.300 s) pays most for slow swings.
+
+- **Air time**: `step_reward` 3.0 → 1.0.
+- **Standing envs**: removed (were 2% → 25% by iter 2000). The Arena never commands
+  a stop, and `forward_speed` paid those envs for moving anyway. Combined with the
+  air-time change on purpose: a gain cannot be attributed to one of them alone.
+- **Unchanged**: `lane_drift` (it cut run 2's yaw and wall contact), all other rewards.
+- **Warm start**: run 2's checkpoint 1750 with `warm_start.py --keep-std`, ~1500 iterations.
+- **Watch**: swing time below 0.25 s, cadence above 2.5 Hz, `track_linear_velocity`
+  above 0.9; feet shuffling (`Metrics/peak_height_mean`, was 2.9 cm); drift at speed.
+  Logged `air_time` is not comparable with run 2 (weight and env mix changed).
+
+## Run 2: `speed3-from-1900` (exponential lane penalty)
 
 Goal: keep the speed from run 1 while reducing sideways drift and wall contact.
 
@@ -12,6 +27,10 @@ Goal: keep the speed from run 1 while reducing sideways drift and wall contact.
 - **Warm start**: use run 1's checkpoint 1900 with `warm_start.py --keep-std`
   to preserve its per-joint exploration. Compare wall contact, finish rate, and
   sprint time against it, not training reward alone.
+
+Result: checkpoint 1750 scored 2.511 s, 5/5 at 1.00 m/s (entered on the Arena: 2.511 s).
+Held-out: max yaw 12.2° → 4.4°, wall contact 0.22% → 0 vs run 1's checkpoint 1900.
+Speed plateaued at ~0.8 m/s mean, 0.9 m/s peak.
 
 ## Run 1: `speed3-warm`
 
