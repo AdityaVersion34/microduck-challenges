@@ -2,6 +2,17 @@
 
 What changed in each run since the one before, newest first.
 
+## Run 4: 3× forward speed reward
+
+Hypothesis: paying more for actual forward speed lets PPO find a faster gait
+without prescribing cadence or giving up reliable finishes.
+
+- **Baseline**: run 2 (`speed3-from-1900`), checkpoint 1750, warm-started with `--keep-std`.
+- **Only change from run 2**: forward speed reward weight 4.5 → 13.5; still linear up to 3 m/s.
+  This restores run 2's airtime weight of 3.0 and standing-env curriculum after `speed4`.
+- **Compare**: best Arena checkpoint against 2.511 s (5/5), plus speed and finishes on
+  the same 100 held-out seeds at `vx=1.00` m/s.
+
 ## Run 3: `speed4` (lower airtime reward, no standing envs)
 
 Goal: break the ~0.9 m/s speed plateau of run 2. Swing time sat at 0.24–0.26 s in

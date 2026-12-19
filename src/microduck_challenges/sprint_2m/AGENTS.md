@@ -51,7 +51,7 @@ observation noise.
 
 | Knob | Label | Default | Range | Sets in `env.py` |
 |---|---|---|---|---|
-| `forward_reward` | Follow the speed order | 2.0 | 0.5–5.0 | `track_linear_velocity` weight |
+| `forward_reward` | Forward speed | 13.5 | 0.5–13.5 | `track_linear_velocity` weight (actual forward speed, not command tracking) |
 | `upright_reward` | Stay upright | 2.0 | 0.5–5.0 | `upright` weight |
 | `step_reward` | Lift your feet | 3.0 | 0.0–6.0 | `air_time` weight |
 

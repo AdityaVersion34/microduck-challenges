@@ -10,10 +10,10 @@ max_iterations = 1000
 seed           = 69
 
 [params.forward_reward]
-label = "Follow the speed order"
-value = 4.5
+label = "Forward speed"
+value = 13.5
 min   = 0.5
-max   = 5.0
+max   = 13.5
 
 [params.upright_reward]
 label = "Stay upright"
@@ -23,6 +23,6 @@ max   = 5.0
 
 [params.step_reward]
 label = "Lift your feet"
-value = 1.0
+value = 3.0
 min   = 0.0
 max   = 6.0

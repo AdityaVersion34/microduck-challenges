@@ -616,7 +616,7 @@ def make_env_cfg(
     # standup/ground_pick envs mutate commands["twist"] in place, zeroing ranges)
     command: UniformVelocityCommandCfg = deepcopy(cfg.commands["twist"])
     cfg.commands["twist"] = command
-    command.rel_standing_envs = 0.0  # the Arena never commands a stop (its sweep starts at 0.20)
+    command.rel_standing_envs = 0.02  # small but non-zero from the start, ramped up by curriculum
     command.rel_heading_envs = 0.0
     # The ranges are the Arena event's own (arena/events/sprint-2m.toml):
     # straight ahead, the event's sweep of commanded speeds, never sideways or
@@ -698,6 +698,22 @@ def make_env_cfg(
     # Terrain: the sprint's lane is flat.
     cfg.scene.terrain.terrain_type = "plane"
     cfg.scene.terrain.terrain_generator = None
+
+    # Gradually increase standing env fraction after walking is established
+    cfg.curriculum["standing_envs"] = CurriculumTermCfg(
+        func=microduck_mdp.standing_envs_curriculum,
+        params={
+            "command_name": "twist",
+            "standing_stages": [
+                {"step": 0,           "rel_standing_envs": 0.02},
+                {"step": 500 * 24,    "rel_standing_envs": 0.05},
+                {"step": 750 * 24,    "rel_standing_envs": 0.1},
+                {"step": 1000 * 24,   "rel_standing_envs": 0.15},
+                {"step": 1500 * 24,   "rel_standing_envs": 0.2},
+                {"step": 2000 * 24,   "rel_standing_envs": 0.25},
+            ],
+        },
+    )
 
     # NOTE: no velocity-command-range curriculum — ranges are fixed (see the
     # command section above). Same for head_pose: no range curriculum — the
