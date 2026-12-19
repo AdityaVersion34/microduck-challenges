@@ -129,6 +129,7 @@ def test_the_critic_sees_the_heading_error_heading_hold_prices(folder):
 def test_sprint_lane_drift_prices_both_edges_of_each_spawn_aligned_lane():
     cfg = importlib.import_module("microduck_challenges.sprint_2m.env").make_env_cfg()
     heading, lane = (cfg.rewards[name] for name in ("heading_hold", "lane_drift"))
+    assert lane.weight < 0
     origin = torch.tensor([[2.0, 3.0, 0.1]]).repeat(6, 1)
     pos = origin.clone()
     data = SimpleNamespace(root_link_pos_w=pos, root_link_quat_w=_yaw_quat([math.pi / 2] * 6))
@@ -136,22 +137,22 @@ def test_sprint_lane_drift_prices_both_edges_of_each_spawn_aligned_lane():
         scene={"robot": SimpleNamespace(data=data)}, num_envs=6, episode_length_buf=torch.ones(6)
     )
 
-    def reward():
+    def cost():
         heading.func(env, **heading.params)
-        return lane.weight * lane.func(env, **lane.params)
+        return lane.func(env, **lane.params)
 
-    torch.testing.assert_close(reward(), torch.zeros(6))
+    torch.testing.assert_close(cost(), torch.zeros(6))
 
     env.episode_length_buf.fill_(30)
     pos[:, 1] += 2.0  # Forward in this rotated lane, not lateral.
-    pos[:, 0] += torch.tensor([0.0, 0.10, -0.25, 0.35, -0.40, 0.75])
+    pos[:, 0] += torch.tensor([0.0, 0.10, -0.25, 0.30, -0.32, 0.75])
     data.root_link_quat_w = _yaw_quat([0.0] * 6)  # Current yaw does not rotate the lane.
-    expected = torch.tensor([0.0, -0.0169, -0.1476, -0.5318, -1.0, -1.0])
-    torch.testing.assert_close(reward(), expected, atol=0.001, rtol=0)
+    expected = torch.tensor([0.0, 0.0465, 0.4060, 0.7747, 1.0, 1.0])
+    torch.testing.assert_close(cost(), expected, atol=0.001, rtol=0)
 
     env.episode_length_buf[-1] = 1
     expected[-1] = 0.0
-    torch.testing.assert_close(reward(), expected, atol=0.001, rtol=0)
+    torch.testing.assert_close(cost(), expected, atol=0.001, rtol=0)
 
 
 @pytest.mark.challenge("roller_sprint_2m")

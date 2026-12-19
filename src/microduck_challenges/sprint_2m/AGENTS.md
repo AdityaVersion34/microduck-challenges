@@ -70,9 +70,42 @@ and are not edited here. Its [AGENTS.md](https://github.com/pollen-robotics/micr
 holds the reward-design rules learned on this robot: read its "Reward design" section before
 writing a reward term.
 
+## Windows: CUDA workshop alongside an existing run
+
+The Windows lockfile selects CPU Torch. A normal `uv run --group workshop workshop sprint-2m`
+can replace a CUDA Torch installation in `.venv`. If a training run is using that environment,
+leave it alone and set up the workshop separately.
+
+If `logs\workshop-cuda.cmd` is already present, double-click it or run `.\logs\workshop-cuda.cmd`
+from the repo root. It opens Sprint in the CUDA workshop environment and leaves the parent shell
+unchanged. The launcher is local to this checkout, not tracked in Git.
+
+To set up that environment from scratch, run these commands once in a dedicated PowerShell window
+at the repo root:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "logs/.venv-workshop-cuda"
+uv sync --frozen --group workshop --no-install-package torch --no-install-package torchvision
+uv pip install --python logs/.venv-workshop-cuda/Scripts/python.exe --no-deps --index-url https://download.pytorch.org/whl/cu128 "torch==2.9.1+cu128" "torchvision==0.24.1+cu128"
+```
+
+Without the launcher, set `UV_PROJECT_ENVIRONMENT` as above in each new workshop shell and start it with:
+
+```powershell
+uv run --no-sync workshop sprint-2m
+```
+
+Keep `--no-sync` on subsequent `uv run` commands in that shell so `uv` does not restore CPU Torch.
+The workshop's subprocesses inherit the isolated environment, but the workshop still reads the
+same training logs and checkpoints. Close any old workshop before switching. If the running job
+is tight on VRAM, wait for it to finish before opening the CUDA workshop: checkpoint export can
+use the GPU automatically, even though Arena scoring runs on CPU.
+
 ## Running a training
 
 ### Once per session
+
+On Windows with CUDA Torch, use the isolated setup above instead of syncing the training `.venv`.
 
 ```bash
 uv sync --group workshop
@@ -206,8 +239,9 @@ for r in find_runs(Path('.'), 'Mjlab-Sprint2m-MicroDuck')[:3]: print(r.id, len(r
 
 The curves are not the score. Judge each checkpoint with the Arena's own evaluator:
 
-- If the user has the workshop open (`uv run --group workshop workshop sprint-2m`), it finds every
-  run under `logs/rsl_rl/`, yours included, and evaluates each checkpoint as it arrives. Read its
+- If the user has the workshop open, it finds every run under `logs/rsl_rl/`, yours included, and
+  evaluates each checkpoint as it arrives. Use the isolated launch above on Windows with CUDA,
+  or `uv run --group workshop workshop sprint-2m` otherwise. Read its
   results instead of evaluating again: `logs/rsl_rl/sprint_2m/<run>/workshop/model_<N>.json`
   (`score`, `seeds_finished`, `command_vx`). Its page also replays any checkpoint: the best way to
   show the user a run.
