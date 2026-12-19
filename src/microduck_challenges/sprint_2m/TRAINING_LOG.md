@@ -2,7 +2,7 @@
 
 What changed in each run since the one before, newest first.
 
-## Run 3: faster cadence, no standing envs (prepared, not run yet)
+## Run 3: `speed4` (lower airtime reward, no standing envs)
 
 Goal: break the ~0.9 m/s speed plateau of run 2. Swing time sat at 0.24–0.26 s in
 every policy so far: the air_time window (0.125–0.300 s) pays most for slow swings.
@@ -12,10 +12,30 @@ every policy so far: the air_time window (0.125–0.300 s) pays most for slow sw
   a stop, and `forward_speed` paid those envs for moving anyway. Combined with the
   air-time change on purpose: a gain cannot be attributed to one of them alone.
 - **Unchanged**: `lane_drift` (it cut run 2's yaw and wall contact), all other rewards.
-- **Warm start**: run 2's checkpoint 1750 with `warm_start.py --keep-std`, ~1500 iterations.
-- **Watch**: swing time below 0.25 s, cadence above 2.5 Hz, `track_linear_velocity`
-  above 0.9; feet shuffling (`Metrics/peak_height_mean`, was 2.9 cm); drift at speed.
-  Logged `air_time` is not comparable with run 2 (weight and env mix changed).
+- **Warm start**: run 2's checkpoint 1750 with `warm_start.py --keep-std`, 2000 iterations.
+- **Result**: checkpoint 1999 scored 2.939 s, 5/5 at a 1.15 m/s command. The checkpoint we
+  started from scored 2.511 s, 5/5 at 1.00 m/s. Keep run 2's checkpoint 1750 as the baseline.
+
+Held-out gait check: run 2 checkpoint 1750 vs. `speed4` checkpoint 1999, on the same 100
+seeds (both 100/100 finishes), each at its own best Arena command:
+
+| Mean | Run 2, 1750 | `speed4`, 1999 |
+|---|---:|---:|
+| Cadence (both feet, steps/s) | 4.92 | 4.73 |
+| Forward distance per footstep (cm) | 16.2 | 14.4 |
+| Mean forward speed (m/s) | 0.798 | 0.677 |
+| Finish time (s) | 2.505 | 2.955 |
+
+`speed4` took shorter steps at a lower cadence on all 100 seeds. It was already slower in
+the first half-meter (0.68 vs. 0.78 m/s) and stayed slower in every half-meter split. The
+bigger loss was distance per footstep, not a late fade. This comparison doesn't isolate
+the effect of either training change or hold the evaluation command fixed.
+
+Source: `logs/evaluation/{speed3-from-1900_model_1750,speed4_model_1999}/telemetry.npz`.
+Count timed touchdowns from each foot's force crossing 1 N after at least two unloaded
+samples; cadence is the inverse mean time between consecutive touchdowns, and distance
+per step is mean forward trunk displacement between those touchdowns. Using 0.1 or 2 N
+instead gave the same aggregates. No new rollouts were run.
 
 ## Run 2: `speed3-from-1900` (exponential lane penalty)
 

@@ -153,6 +153,55 @@ Agree with the user before the first run:
   stage (iterations 500, 750, 1000, 1250, 1500, 2000); `nan_state` terminations. A run that has
   collapsed and not recovered within about 500 iterations: tell the user and propose stopping it.
 
+### Bringing back a Kaggle run
+
+A run trained with a Kaggle notebook (`microduck-sprint-v<N>.ipynb`, see the README's "Train on
+Kaggle") leaves its run folder in the notebook's output, next to the whole `.venv` and repo copy.
+Download only the run folder, straight into place, with the run name the notebook trained under
+(`--agent.run-name`, e.g. `speed4`):
+
+```bash
+kaggle kernels output xxbalrogxx/<notebook> -p . --page-size 200 \
+    --file-pattern '^logs/rsl_rl/sprint_2m/[^/]+_<run-name>/(?!torchrunx/)'
+```
+
+The pattern is matched against each output file's full path. It keeps the checkpoints, the ONNX,
+the TensorBoard events, `params/` (the dashboard reads the recipe there) and `git/`, and leaves out
+the Kaggle runner logs, the warm-start copy and the `.venv`. `kaggle kernels files` is no help to
+pick files: it lists bare file names without their folders. The command pages through every output
+file, so it takes several minutes; a `429 Too Many Requests` means wait a minute and run it again.
+It also writes the notebook's own log, `<notebook>.log`, to the repo root; git does not ignore it,
+so delete it.
+
+Kaggle does not write `provenance.json`, and the workshop only lists run folders that have one.
+Write it into the run folder, filled from `params/agent.yaml` (`max_iterations`, `seed`,
+`run_name`, `load_run`, `load_checkpoint`) and `git/microduck-challenges.diff` (the commit, and
+`dirty` true if its `git diff` part is not empty); `started` is the folder's time stamp:
+
+```json
+{
+  "task": "Mjlab-Sprint2m-MicroDuck",
+  "command": ["train", "Mjlab-Sprint2m-MicroDuck", "--agent.max-iterations", "2000",
+              "--agent.seed", "1", "--agent.logger", "tensorboard", "--agent.run-name", "<run-name>",
+              "--agent.resume", "True", "--agent.load-run", "<load_run>",
+              "--agent.load-checkpoint", "model_0.pt"],
+  "seed": 1,
+  "commit": "<full commit hash>",
+  "branch": "main",
+  "dirty": false,
+  "started": "<YYYY-MM-DDTHH:MM:SS>",
+  "note": "Kaggle run metadata reconstructed from the run directory name, params/agent.yaml and git/microduck-challenges.diff."
+}
+```
+
+Check the workshop sees it, with every checkpoint:
+
+```bash
+uv run --no-sync --group workshop python -c "
+from pathlib import Path; from arena.workshop.runs import find_runs
+for r in find_runs(Path('.'), 'Mjlab-Sprint2m-MicroDuck')[:3]: print(r.id, len(r.checkpoints), r.checkpoints[-1])"
+```
+
 ### Judging every checkpoint
 
 The curves are not the score. Judge each checkpoint with the Arena's own evaluator:

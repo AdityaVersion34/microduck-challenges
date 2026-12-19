@@ -4,8 +4,8 @@ This repository holds one training folder per challenge open on the Microduck Ar
 (`src/microduck_challenges/<folder>/`). A user clones it to train a policy for one challenge,
 publish it to their Hugging Face account and enter it on the Arena.
 
-**Before any work, read the AGENTS.md of the challenge the user is working on.** It lists the
-files to change, how to run and judge a training, the challenge's rules and what is known to work:
+**Before investigating or changing a challenge, read its AGENTS.md.** It lists the files to
+change, how to run and judge a training, the challenge's rules and what is known to work:
 
 | Challenge | Arena event | Guide |
 |---|---|---|
@@ -16,7 +16,9 @@ files to change, how to run and judge a training, the challenge's rules and what
 | 6 m Sock Heist | `sock-heist-6m` | [src/microduck_challenges/sock_heist_6m/AGENTS.md](src/microduck_challenges/sock_heist_6m/AGENTS.md) |
 | MicroDuck Got a Talent | `got-a-talent` | [src/microduck_challenges/got_a_talent/AGENTS.md](src/microduck_challenges/got_a_talent/AGENTS.md) |
 
-If the user has not said which challenge, ask.
+If the user hasn't named the challenge, first try to identify it from recent conversation,
+active runs, or local training and evaluation artifacts. Read the matching guide before
+investigating the challenge itself. Ask only if the available evidence is missing or ambiguous.
 
 Shared facts:
 

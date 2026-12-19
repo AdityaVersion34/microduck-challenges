@@ -137,6 +137,8 @@ Each run:
    dataset attached to the notebook.
 2. Make the new notebook with the script, import it on Kaggle and attach the dataset.
 3. The notebook clones your GitHub fork, so push any reward or config changes before running it.
+4. Once it has finished, bring the run back into `logs/rsl_rl/sprint_2m/` for the workshop: see
+   "Bringing back a Kaggle run" in `src/microduck_challenges/sprint_2m/AGENTS.md`.
 
 ## Tests
 
