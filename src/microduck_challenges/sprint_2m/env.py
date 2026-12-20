@@ -315,7 +315,7 @@ def make_env_cfg(
     # Run after heading_hold: the virtual lane follows each episode's spawn pose.
     cfg.rewards["lane_drift"] = RewardTermCfg(
         func=lane_drift_cost,
-        weight=-4.0,
+        weight=-6.0,
         params={"scale_m": 0.08, "half_width_m": 0.32},
     )
 
